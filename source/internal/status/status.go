@@ -27,6 +27,7 @@ import (
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/config"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/firewall"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/host"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/talk"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/launch"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/plugins"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/server"
@@ -293,7 +294,7 @@ func portLines(rows [][]string, proto string, port int, idle string) []Line {
 	}
 	text := fmt.Sprintf("%s %s listening", proto, strings.Join(listen, ", "))
 	if proto == "tcp" {
-		text += fmt.Sprintf(", %d %s", conns, plural(conns, "connection"))
+		text += fmt.Sprintf(", %d %s", conns, talk.Plural(conns, "connection", "connections"))
 	}
 	return []Line{{"", text}}
 }
@@ -306,7 +307,7 @@ func (p *Probe) whitelist() Line {
 	case err != nil:
 		return Line{"Whitelist", "can't read it: " + p.cantRead(err)}
 	}
-	return Line{"Whitelist", fmt.Sprintf("%d %s", len(list), plural(len(list), "player"))}
+	return Line{"Whitelist", fmt.Sprintf("%d %s", len(list), talk.Plural(len(list), "player", "players"))}
 }
 
 func (p *Probe) ops() Line {
@@ -340,7 +341,7 @@ func (p *Probe) plugins() Line {
 	for _, j := range jars {
 		names = append(names, j.Name)
 	}
-	return Line{"Plugins", fmt.Sprintf("%d %s: %s", len(jars), plural(len(jars), "jar"), strings.Join(names, ", "))}
+	return Line{"Plugins", fmt.Sprintf("%d %s: %s", len(jars), talk.Plural(len(jars), "jar", "jars"), strings.Join(names, ", "))}
 }
 
 func (p *Probe) trees() []Line {
@@ -483,13 +484,6 @@ func size(n int64) string {
 		return fmt.Sprintf("%d MiB", n>>20)
 	}
 	return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30))
-}
-
-func plural(n int, word string) string {
-	if n == 1 {
-		return word
-	}
-	return word + "s"
 }
 
 func userName(uid string) string {

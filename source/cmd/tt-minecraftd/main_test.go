@@ -21,6 +21,8 @@ import (
 
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/config"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/host"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/buildinfo"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/exitcode"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/launch"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/oldbuild"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/plugins"
@@ -149,7 +151,7 @@ func TestHelpAboutVersion(t *testing.T) {
 		{[]string{"--version"}, []string{"tt-minecraftd " + version + " build "}},
 	} {
 		code, out, errOut := runArgs(c.args...)
-		if code != exitOK || errOut != "" {
+		if code != exitcode.OK || errOut != "" {
 			t.Errorf("%q: exit %d, stderr %q", c.args, code, errOut)
 		}
 		for _, w := range c.want {
@@ -191,8 +193,8 @@ func TestUsageErrors(t *testing.T) {
 	}
 	for _, args := range bad {
 		code, _, errOut := runArgs(args...)
-		if code != exitUsage || errOut == "" {
-			t.Errorf("%q: exit %d, stderr %q; want %d and a message", args, code, errOut, exitUsage)
+		if code != exitcode.Usage || errOut == "" {
+			t.Errorf("%q: exit %d, stderr %q; want %d and a message", args, code, errOut, exitcode.Usage)
 		}
 	}
 }
@@ -251,8 +253,8 @@ func TestMissingConfig(t *testing.T) {
 		t.Errorf("default missing: done %v, mode %q, stderr %q", done, inv.cfg.RunMode, errOut.String())
 	}
 	code, _, msg := runArgs("status", "--config", filepath.Join(t.TempDir(), "nope.shcl"))
-	if code != exitError || !strings.Contains(msg, "nope.shcl") {
-		t.Errorf("--config missing: exit %d, stderr %q; want %d", code, msg, exitError)
+	if code != exitcode.Failure || !strings.Contains(msg, "nope.shcl") {
+		t.Errorf("--config missing: exit %d, stderr %q; want %d", code, msg, exitcode.Failure)
 	}
 	if inv.configPath != defaultConfig {
 		t.Errorf("configPath = %q, want the default", inv.configPath)
@@ -316,14 +318,14 @@ func TestRepair(t *testing.T) {
 	dir := t.TempDir()
 	set := "--set=serverDir=" + dir
 	if os.Geteuid() != 0 {
-		if code, _, msg := runArgs("repair", set); code != exitOK || !reflect.DeepEqual(again, []string{"repair", set}) {
+		if code, _, msg := runArgs("repair", set); code != exitcode.OK || !reflect.DeepEqual(again, []string{"repair", set}) {
 			t.Errorf("not root: exit %d, ran again with %q, stderr %q", code, again, msg)
 		}
 	}
 	for _, flag := range []string{"--check", "--dry-run"} {
 		again = nil
 		code, out, _ := runArgs("repair", flag, set)
-		if code != exitError || again != nil || !strings.Contains(out, "FAILED  server.properties: white-list isn't set") || !strings.Contains(out, "warning: the whitelist is empty") {
+		if code != exitcode.Failure || again != nil || !strings.Contains(out, "FAILED  server.properties: white-list isn't set") || !strings.Contains(out, "warning: the whitelist is empty") {
 			t.Errorf("%s: exit %d, ran again with %q, stdout %q", flag, code, again, out)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "server.properties")); err == nil {
@@ -340,7 +342,7 @@ func TestRepair(t *testing.T) {
 		t.Errorf("as root: %v, %q", err, b.String())
 	}
 	code, out, _ := runArgs("repair", "--check", set)
-	if code != exitOK || !strings.HasPrefix(out, "OK      safe settings\n") {
+	if code != exitcode.OK || !strings.HasPrefix(out, "OK      safe settings\n") {
 		t.Errorf("after fix: exit %d, stdout %q", code, out)
 	}
 }
@@ -363,7 +365,7 @@ func TestRepair(t *testing.T) {
 // 	}
 // 	set := "--set=serverDir=" + dir
 // 	code, out, _ := runArgs("repair", "--check", set)
-// 	if code != exitError || !strings.Contains(out, "FAILED  plugins/a.jar isn't approved; repair --approve-plugins") || !strings.Contains(out, "FAILED  paper.jar isn't approved") {
+// 	if code != exitcode.Failure || !strings.Contains(out, "FAILED  plugins/a.jar isn't approved; repair --approve-plugins") || !strings.Contains(out, "FAILED  paper.jar isn't approved") {
 // 		t.Errorf("--check: exit %d, stdout %q", code, out)
 // 	}
 //
@@ -397,7 +399,7 @@ func TestRepair(t *testing.T) {
 // 		t.Errorf("second pass: %v\n%s", err, out)
 // 	}
 // 	code, out, _ = runArgs("repair", "--check", set)
-// 	if code != exitOK || !strings.Contains(out, "OK      plugins: 3 jars, all approved\n") {
+// 	if code != exitcode.OK || !strings.Contains(out, "OK      plugins: 3 jars, all approved\n") {
 // 		t.Errorf("after: exit %d, stdout %q", code, out)
 // 	}
 // }
@@ -444,7 +446,7 @@ func TestRepair(t *testing.T) {
 // 	if err != nil || strings.Contains(out, ".pom") {
 // 		t.Errorf("first pass: %v\n%s", err, out)
 // 	}
-// 	if code, out, _ := runArgs("repair", "--check", set); code != exitOK || strings.Contains(out, "libraries") {
+// 	if code, out, _ := runArgs("repair", "--check", set); code != exitcode.OK || strings.Contains(out, "libraries") {
 // 		t.Errorf("--check: exit %d, stdout %q", code, out)
 // 	}
 // 	if out, err := repairWith("y\n"); err != nil || !strings.Contains(out, "FIXED   libraries: 2 approved") || strings.Contains(out, "paper.jar (new)") {
@@ -534,7 +536,7 @@ func TestRepairGeyserSource(t *testing.T) {
 	set := "--set=serverDir=" + dir
 	src := geyserAPI.Source("geyser")
 	code, out, _ := runArgs("repair", "--check", set)
-	if code != exitError || !strings.Contains(out, "FAILED  plugins/Geyser-Spigot.jar has no source, so update --plugins skips it; repair gives it "+src+"\n") ||
+	if code != exitcode.Failure || !strings.Contains(out, "FAILED  plugins/Geyser-Spigot.jar has no source, so update --plugins skips it; repair gives it "+src+"\n") ||
 		strings.Contains(out, "Thing") || strings.Contains(out, "lookalike") || strings.Contains(out, "approve") {
 		t.Errorf("--check: exit %d, stdout %q", code, out)
 	}
@@ -615,14 +617,14 @@ func TestConsoleCmdArgs(t *testing.T) {
 		t.Errorf("cmd: done %v, line %q, heapMax %d, stderr %q", done, inv.opts.line, inv.cfg.HeapMax, errOut.String())
 	}
 	for _, args := range [][]string{{"cmd"}, {"console", "now"}, {"console", "--dry-run"}} {
-		if code, _, errOut := runArgs(args...); code != exitUsage || errOut == "" {
+		if code, _, errOut := runArgs(args...); code != exitcode.Usage || errOut == "" {
 			t.Errorf("%q: exit %d, stderr %q", args, code, errOut)
 		}
 	}
-	if code, out, _ := runArgs("cmd", "--help"); code != exitOK || !strings.Contains(out, "tt-minecraftd cmd [options] <server command>") {
+	if code, out, _ := runArgs("cmd", "--help"); code != exitcode.OK || !strings.Contains(out, "tt-minecraftd cmd [options] <server command>") {
 		t.Errorf("cmd --help: exit %d, output %q", code, out)
 	}
-	if code, out, _ := runArgs("--help"); code != exitOK || !strings.Contains(out, "console") || !strings.Contains(out, "cmd ") {
+	if code, out, _ := runArgs("--help"); code != exitcode.OK || !strings.Contains(out, "console") || !strings.Contains(out, "cmd ") {
 		t.Errorf("--help: exit %d, output %q", code, out)
 	}
 }
@@ -667,7 +669,7 @@ func TestRepairOrder(t *testing.T) {
 	}
 	code, out, _ := runArgs("repair", "--check", "--set=serverDir="+t.TempDir())
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if code != exitError || lines[0] != "OK      early" || !strings.HasPrefix(lines[1], "FAILED  server.properties: online-mode") || lines[len(lines)-1] != "FAILED  late is wrong" {
+	if code != exitcode.Failure || lines[0] != "OK      early" || !strings.HasPrefix(lines[1], "FAILED  server.properties: online-mode") || lines[len(lines)-1] != "FAILED  late is wrong" {
 		t.Errorf("exit %d, stdout:\n%s", code, out)
 	}
 }
@@ -688,12 +690,12 @@ func TestSetup(t *testing.T) {
 
 	code, out, _ := runArgs("setup", "--help")
 	for _, want := range []string{"--yes ", "--dry-run ", "--adopt PATH", "--accept-eula "} {
-		if code != exitOK || !strings.Contains(out, want) {
+		if code != exitcode.OK || !strings.Contains(out, want) {
 			t.Errorf("setup --help lacks %q: %q", want, out)
 		}
 	}
 	if os.Geteuid() != 0 {
-		if code, _, msg := runArgs("setup", "--yes", "--adopt", "/srv/x"); code != exitOK || !reflect.DeepEqual(again, []string{"setup", "--yes", "--adopt", "/srv/x"}) {
+		if code, _, msg := runArgs("setup", "--yes", "--adopt", "/srv/x"); code != exitcode.OK || !reflect.DeepEqual(again, []string{"setup", "--yes", "--adopt", "/srv/x"}) {
 			t.Errorf("not root: exit %d, ran again with %q, stderr %q", code, again, msg)
 		}
 	}
@@ -704,7 +706,7 @@ func TestSetup(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out, msg := runArgs("setup", "--dry-run", "--config", conf)
-	if code != exitError || !strings.Contains(out, "Found an install at "+conf) || !strings.Contains(out, "FAILED  server.properties: white-list isn't set") {
+	if code != exitcode.Failure || !strings.Contains(out, "Found an install at "+conf) || !strings.Contains(out, "FAILED  server.properties: white-list isn't set") {
 		t.Errorf("existing install: exit %d, stdout %q, stderr %q", code, out, msg)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "server.properties")); err == nil {
@@ -734,7 +736,7 @@ func TestUpdate(t *testing.T) {
 
 	code, out, _ := runArgs("update", "--help")
 	for _, want := range []string{"--paper ", "--plugins ", "--image ", "--yes ", "--dry-run "} {
-		if code != exitOK || !strings.Contains(out, want) {
+		if code != exitcode.OK || !strings.Contains(out, want) {
 			t.Errorf("update --help lacks %q: %q", want, out)
 		}
 	}
@@ -742,7 +744,7 @@ func TestUpdate(t *testing.T) {
 		t.Errorf("update --help has the deferred --self: %q", out)
 	}
 	if os.Geteuid() != 0 {
-		if code, _, msg := runArgs("update", "--paper", "--yes"); code != exitOK || !reflect.DeepEqual(again, []string{"update", "--paper", "--yes"}) {
+		if code, _, msg := runArgs("update", "--paper", "--yes"); code != exitcode.OK || !reflect.DeepEqual(again, []string{"update", "--paper", "--yes"}) {
 			t.Errorf("not root: exit %d, ran again with %q, stderr %q", code, again, msg)
 		}
 	}
@@ -756,7 +758,7 @@ func TestUpdate(t *testing.T) {
 	}
 	*took = 0 // the not-root run above took it too
 	code, out, msg := runArgs("update", "--dry-run", "--set=serverDir="+dir)
-	if code != exitOK || !strings.Contains(out, "from build 244 to build 249") || !strings.Contains(out, "would download paper-26.3-249.jar") || !strings.Contains(out, "would pull docker.io/library/eclipse-temurin:25-jre,") {
+	if code != exitcode.OK || !strings.Contains(out, "from build 244 to build 249") || !strings.Contains(out, "would download paper-26.3-249.jar") || !strings.Contains(out, "would pull docker.io/library/eclipse-temurin:25-jre,") {
 		t.Errorf("dry run: exit %d, stdout %q, stderr %q", code, out, msg)
 	}
 	if target, _ := os.Readlink(filepath.Join(dir, "paper.jar")); target != "paper-26.3-244.jar" {
@@ -772,7 +774,7 @@ func TestUpdate(t *testing.T) {
 	//
 	// // Only --self needs no server folder.
 	// code, out, msg = runArgs("update", "--self", "--dry-run", "--set=serverDir="+filepath.Join(dir, "none"))
-	// if code != exitOK || !strings.Contains(out, "to v9.0.0") || strings.Contains(out, "Paper") {
+	// if code != exitcode.OK || !strings.Contains(out, "to v9.0.0") || strings.Contains(out, "Paper") {
 	// 	t.Errorf("--self: exit %d, stdout %q, stderr %q", code, out, msg)
 	// }
 	// Was 2 with the --self run.
@@ -791,17 +793,17 @@ func TestUpdateMCVersion(t *testing.T) {
 	asRoot = func(args []string) error { again = args; return nil }
 	t.Cleanup(func() { asRoot = old })
 
-	if code, out, _ := runArgs("update", "--help"); code != exitOK || !strings.Contains(out, "--mc-version V") {
+	if code, out, _ := runArgs("update", "--help"); code != exitcode.OK || !strings.Contains(out, "--mc-version V") {
 		t.Errorf("update --help: %q", out)
 	}
 	for _, args := range [][]string{{"update", "--image", "--mc-version", "26.4"}, {"update", "--mc-version", "26.4;x"}} {
-		if code, _, msg := runArgs(args...); code == exitOK || again != nil || !strings.Contains(msg, "--mc-version") {
+		if code, _, msg := runArgs(args...); code == exitcode.OK || again != nil || !strings.Contains(msg, "--mc-version") {
 			t.Errorf("%q: exit %d, ran again with %q, stderr %q", args, code, again, msg)
 		}
 	}
 	if os.Geteuid() != 0 {
 		args := []string{"update", "--mc-version", "26.4", "--yes"}
-		if code, _, msg := runArgs(args...); code != exitOK || !reflect.DeepEqual(again, args) {
+		if code, _, msg := runArgs(args...); code != exitcode.OK || !reflect.DeepEqual(again, args) {
 			t.Errorf("not root: exit %d, ran again with %q, stderr %q", code, again, msg)
 		}
 	}
@@ -845,7 +847,7 @@ func TestUpdateAgent(t *testing.T) {
 		file := strings.TrimPrefix(args[len(args)-1], "--agent-answer=")
 		handed, _ = os.Stat(file)
 		answer, _ = os.ReadFile(file) // #nosec G304 -- the test's own temp file
-		return exitCode(3)
+		return exitcode.Code(3)
 	}
 	t.Cleanup(func() { asRootAndWait = old })
 
@@ -867,7 +869,7 @@ func TestUpdateAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out, msg = runArgs("update", "--plugins", "--dry-run", "--config", cfg, "--agent-answer="+file)
-	if code != exitOK || !strings.Contains(out, "plugins/Thing.jar: no answer from the update agent") {
+	if code != exitcode.OK || !strings.Contains(out, "plugins/Thing.jar: no answer from the update agent") {
 		t.Errorf("replay: exit %d\nstdout %q\nstderr %q", code, out, msg)
 	}
 
@@ -910,7 +912,7 @@ func TestUpdateAgentPaper(t *testing.T) {
 	}
 	t.Cleanup(func() { asRootAndWait = old })
 	code, out, msg := runArgs("update", "--paper", "--mc-version", "26.4", "--config", cfg)
-	if code != exitOK || !strings.Contains(out, "Asking the update agent about Paper for Minecraft 26.4.") || !strings.Contains(string(answer), `"findPaper":"26.4"`) {
+	if code != exitcode.OK || !strings.Contains(out, "Asking the update agent about Paper for Minecraft 26.4.") || !strings.Contains(string(answer), `"findPaper":"26.4"`) {
 		t.Errorf("exit %d, answer %s\nstdout %q\nstderr %q", code, answer, out, msg)
 	}
 }
@@ -927,8 +929,8 @@ func TestBuildNumber(t *testing.T) {
 		{time.Date(2000, 1, 1, 0, 31, 59, 0, time.UTC), "z"},
 		{time.Date(2000, 1, 1, 0, 32, 0, 0, time.UTC), "10"},
 	} {
-		if got := buildNumber(c.at); got != c.want {
-			t.Errorf("buildNumber(%v) = %q, want %q", c.at, got, c.want)
+		if got := buildinfo.BuildNumber(c.at); got != c.want {
+			t.Errorf("buildinfo.BuildNumber(%v) = %q, want %q", c.at, got, c.want)
 		}
 	}
 }
@@ -963,7 +965,7 @@ func TestBootUnitRefuses(t *testing.T) {
 	}
 	for _, flag := range []string{"--debug", "--foreground"} {
 		code, _, errOut := runArgs("start", flag, "--set=serverDir="+t.TempDir())
-		if code != exitError || !strings.Contains(errOut, "the boot unit tt-minecraftd.service is enabled") {
+		if code != exitcode.Failure || !strings.Contains(errOut, "the boot unit tt-minecraftd.service is enabled") {
 			t.Errorf("start %s: exit %d, %q", flag, code, errOut)
 		}
 	}
@@ -989,7 +991,7 @@ func TestBootUnitRefuses(t *testing.T) {
 // 	set := "--set=serverDir=" + dir
 // 	shown := "plugins/x]0;owned[2K.jar"
 // 	code, out, _ := runArgs("repair", "--check", set)
-// 	if code != exitError || strings.ContainsAny(out, "\x1b\x07\r") || !strings.Contains(out, "FAILED  "+shown+" isn't approved") {
+// 	if code != exitcode.Failure || strings.ContainsAny(out, "\x1b\x07\r") || !strings.Contains(out, "FAILED  "+shown+" isn't approved") {
 // 		t.Errorf("--check: exit %d, stdout %q", code, out)
 // 	}
 // 	inv, _, done := prepare([]string{"repair", "--approve-plugins", set}, &bytes.Buffer{}, &bytes.Buffer{})
@@ -1013,7 +1015,7 @@ func TestRunCleansError(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, _, msg := runArgs("update", "--paper", "--dry-run", "--set=serverDir="+dir)
-	if code != exitError || strings.ContainsAny(msg, "\x1b\x07") || !strings.Contains(msg, "paper.jar links to") {
+	if code != exitcode.Failure || strings.ContainsAny(msg, "\x1b\x07") || !strings.Contains(msg, "paper.jar links to") {
 		t.Errorf("exit %d, stderr %q", code, msg)
 	}
 }
@@ -1026,12 +1028,12 @@ func TestServerExitCode(t *testing.T) {
 		err  error
 		code int
 	}{
-		{nil, exitOK},
+		{nil, exitcode.OK},
 		{launch.ExitError{Code: 137}, 137},
 		{errors.Join(errors.New("hand-back failed"), launch.ExitError{Code: 1}), 1},
-		{launch.ExitError{Code: -1}, exitError},
-		{launch.ExitError{Code: 300}, exitError},
-		{errors.New("other"), exitError},
+		{launch.ExitError{Code: -1}, exitcode.Failure},
+		{launch.ExitError{Code: 300}, exitcode.Failure},
+		{errors.New("other"), exitcode.Failure},
 	} {
 		var msg bytes.Buffer
 		if got := failed(c.err, &msg); got != c.code || (c.err != nil) != strings.HasPrefix(msg.String(), "tt-minecraftd: ") {
@@ -1077,7 +1079,7 @@ func TestRetireBuild(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	kept := filepath.Join(oldBuilds, "tt-minecraftd.20261119-111257")
-	if code := run([]string{"retire-build", bin}, &out, &errOut); code != exitOK || out.String() != "Kept a copy of "+bin+" as "+kept+".\n" {
+	if code := run([]string{"retire-build", bin}, &out, &errOut); code != exitcode.OK || out.String() != "Kept a copy of "+bin+" as "+kept+".\n" {
 		t.Fatalf("code %d\n%s%s", code, out.String(), errOut.String())
 	}
 	if b, err := os.ReadFile(kept); err != nil || string(b) != "old" {
@@ -1091,7 +1093,7 @@ func TestRetireBuild(t *testing.T) {
 	oldbuild.FailRotate = errors.New("operation not permitted")
 	t.Cleanup(func() { oldbuild.FailRotate = nil })
 	out.Reset()
-	if code := run([]string{"retire-build", bin}, &out, &errOut); code != exitOK || !strings.HasPrefix(out.String(), "Kept a copy of "+bin+" as "+kept+".2.") ||
+	if code := run([]string{"retire-build", bin}, &out, &errOut); code != exitcode.OK || !strings.HasPrefix(out.String(), "Kept a copy of "+bin+" as "+kept+".2.") ||
 		!strings.Contains(errOut.String(), "warning: couldn't prune the old builds in "+oldBuilds+": operation not permitted") {
 		t.Errorf("failed prune: code %d\n%s%s", code, out.String(), errOut.String())
 	}
@@ -1099,7 +1101,7 @@ func TestRetireBuild(t *testing.T) {
 	for _, args := range [][]string{{"retire-build"}, {"retire-build", "tt-minecraftd"}, {"retire-build", "/etc/passwd"}, {"retire-build", bin, bin}} {
 		out.Reset()
 		errOut.Reset()
-		if code := run(args, &out, &errOut); code != exitError || !strings.Contains(errOut.String(), "takes the full path of one tt-minecraftd build") {
+		if code := run(args, &out, &errOut); code != exitcode.Failure || !strings.Contains(errOut.String(), "takes the full path of one tt-minecraftd build") {
 			t.Errorf("%q: code %d\n%s", args, code, errOut.String())
 		}
 	}

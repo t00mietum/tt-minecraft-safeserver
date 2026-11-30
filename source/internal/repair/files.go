@@ -15,6 +15,7 @@ import (
 
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/config"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/geyser"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/talk"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/launch"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/linksafe"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/plugins"
@@ -122,10 +123,10 @@ var ownershipCheck = Check{
 				return nil, err
 			}
 			if owners > 0 {
-				wrong = append(wrong, fmt.Sprintf("%s has %d %s not owned by %s:%s", t, owners, plural(owners, "file"), owner, c.RunGroup))
+				wrong = append(wrong, fmt.Sprintf("%s has %d %s not owned by %s:%s", t, owners, talk.Plural(owners, "file", "files"), owner, c.RunGroup))
 			}
 			if modes > 0 {
-				wrong = append(wrong, fmt.Sprintf("%s has %d %s other accounts can reach", t, modes, plural(modes, "file")))
+				wrong = append(wrong, fmt.Sprintf("%s has %d %s other accounts can reach", t, modes, talk.Plural(modes, "file", "files")))
 			}
 		}
 		if len(wrong) == 0 {
@@ -194,13 +195,6 @@ func walkTree(root string, uid, gid uint32, up bool, skip map[string]bool) (owne
 
 // walkDir is a var so a test can take a file away mid-walk.
 var walkDir = filepath.WalkDir
-
-func plural(n int, word string) string {
-	if n == 1 {
-		return word
-	}
-	return word + "s"
-}
 
 // bedrockCheck covers what the safe settings don't: that the jars are there,
 // and the Floodgate key is kept from other accounts. Geyser's config.yml is

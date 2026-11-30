@@ -4,17 +4,13 @@
 package testid
 
 import (
-	"os"
 	"testing"
 
-	"go.uber.org/goleak"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/leakcheck"
 )
 
 // Main is a package's TestMain. It runs the tests, then fails the package if
 // a goroutine is still running. CICD_NO_LEAKCHECK turns the check off.
 func Main(m *testing.M) {
-	if os.Getenv("CICD_NO_LEAKCHECK") != "" {
-		os.Exit(m.Run())
-	}
-	goleak.VerifyTestMain(m)
+	leakcheck.Main(m)
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/config"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/host"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/exitcode"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/soak"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/status"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/testid"
@@ -70,12 +71,12 @@ func TestSoak(t *testing.T) {
 		code int
 		want string
 	}{
-		{[]string{"--version"}, exitOK, version},
-		{[]string{"--help"}, exitOK, "cmd"},
-		{[]string{"repair", "--check", "--config", conf}, exitOK, "OK      safe settings"},
-		{[]string{"update", "--dry-run", "--config", conf}, exitOK, "from build 244 to build 249"},
-		{[]string{"setup", "--dry-run", "--config", conf}, exitOK, "Found an install at"},
-		{[]string{"start", "--bogus"}, exitUsage, ""},
+		{[]string{"--version"}, exitcode.OK, version},
+		{[]string{"--help"}, exitcode.OK, "cmd"},
+		{[]string{"repair", "--check", "--config", conf}, exitcode.OK, "OK      safe settings"},
+		{[]string{"update", "--dry-run", "--config", conf}, exitcode.OK, "from build 244 to build 249"},
+		{[]string{"setup", "--dry-run", "--config", conf}, exitcode.OK, "Found an install at"},
+		{[]string{"start", "--bogus"}, exitcode.Usage, ""},
 	}
 	var b bytes.Buffer
 	soak.Check(t, func(i int) error {

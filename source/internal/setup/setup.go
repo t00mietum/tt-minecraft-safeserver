@@ -28,6 +28,7 @@ import (
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/firewall"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/geyser"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/host"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/talk"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/launch"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/linksafe"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/oldbuild"
@@ -511,7 +512,7 @@ func (s *Setup) plan(c config.Config, opts []config.Option, jars []plugins.Info,
 	fmt.Fprintf(w, "  - Write the safe server settings.\n")
 	s.planBedrock(bedrock)
 	if n := len(jars); n > 0 {
-		fmt.Fprintf(w, "  - Give the %d Geyser and Floodgate %s there GeyserMC's source in %s, for update --plugins, listed below.\n", n, plural(n, "jar"), s.PluginsFile)
+		fmt.Fprintf(w, "  - Give the %d Geyser and Floodgate %s there GeyserMC's source in %s, for update --plugins, listed below.\n", n, talk.Plural(n, "jar", "jars"), s.PluginsFile)
 	}
 	if c.Firewall {
 		fmt.Fprintf(w, "  - Write the firewall rules to %s, and enable and start %s.\n", firewall.RulesFile, firewall.UnitName)
@@ -547,7 +548,7 @@ func (s *Setup) planBedrock(bedrock []geyser.Build) {
 	for i, b := range bedrock {
 		names[i] = fmt.Sprintf("%s %s build %d", geyser.Title(b.Project), b.Version, b.ID)
 	}
-	fmt.Fprintf(s.Out, "  - Download %s into plugins/, and check %s SHA-256.\n", strings.Join(names, " and "), plural(len(bedrock), "its", "their"))
+	fmt.Fprintf(s.Out, "  - Download %s into plugins/, and check %s SHA-256.\n", strings.Join(names, " and "), talk.Plural(len(bedrock), "its", "their"))
 }
 
 func keyList(opts []config.Option) string {
@@ -577,16 +578,6 @@ func lastOfEach(opts []config.Option) []config.Option {
 	return keep
 }
 
-func plural(n int, forms ...string) string {
-	if len(forms) == 1 {
-		forms = append(forms, forms[0]+"s")
-	}
-	if n == 1 {
-		return forms[0]
-	}
-	return forms[1]
-}
-
 // confirm asks, unless --yes. Under --dry-run nothing changes, so it doesn't.
 func (s *Setup) confirm(prompt string) bool {
 	if s.Yes || s.DryRun {
@@ -597,19 +588,7 @@ func (s *Setup) confirm(prompt string) bool {
 
 // ask reads y or n, and asks again on anything else. No answer is a no.
 func (s *Setup) ask(prompt string) bool {
-	for {
-		fmt.Fprint(s.Out, prompt)
-		if !s.In.Scan() {
-			fmt.Fprintln(s.Out)
-			return false
-		}
-		switch strings.ToLower(strings.TrimSpace(s.In.Text())) {
-		case "y", "yes":
-			return true
-		case "n", "no":
-			return false
-		}
-	}
+	return talk.YesNo(s.In, s.Out, prompt) // was a copy of update's loop
 }
 
 func (s *Setup) reporter(failed *bool) repair.Report {
