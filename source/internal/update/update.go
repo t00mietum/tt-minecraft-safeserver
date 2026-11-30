@@ -24,6 +24,7 @@ import (
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/download"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/geyser"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/host"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/talk"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/paper"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/plugins"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/server"
@@ -663,19 +664,7 @@ func (u *Update) getPlugin(ctx context.Context, s pluginStep) error {
 
 // ask reads y or n, and asks again on anything else. No answer is a no.
 func (u *Update) ask(prompt string) bool {
-	for {
-		fmt.Fprint(u.Out, prompt)
-		if !u.In.Scan() {
-			fmt.Fprintln(u.Out)
-			return false
-		}
-		switch strings.ToLower(strings.TrimSpace(u.In.Text())) {
-		case "y", "yes":
-			return true
-		case "n", "no":
-			return false
-		}
-	}
+	return talk.YesNo(u.In, u.Out, prompt)
 }
 
 // clearLibraries removes the plugins' libraries from Paper's cache, as the

@@ -21,7 +21,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -33,6 +32,7 @@ import (
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/download"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/geyser"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/host"
+	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/kit/exitcode"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/launch"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/oldbuild"
 	"github.com/t00mietum/tt-minecraft-safeserver/source/internal/paper"
@@ -52,10 +52,6 @@ var version = "v1.0.0-beta.1"
 var defaultConfig = config.DefaultPath
 
 const (
-	exitOK    = 0
-	exitError = 1
-	exitUsage = 2
-
 	// Most whole seconds that fit in a time.Duration.
 	maxWatchInterval = math.MaxInt64 / int64(time.Second)
 )
@@ -175,9 +171,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 // failed shows err and gives the exit code for it.
 func failed(err error, stderr io.Writer) int {
 	if err == nil {
-		return exitOK
+		return exitcode.OK
 	}
-	var code exitCode
+	var code exitcode.Code
 	if errors.As(err, &code) {
 		return int(code)
 	}
@@ -189,7 +185,7 @@ func failed(err error, stderr io.Writer) int {
 	if errors.As(err, &exit) && exit.Code > 0 && exit.Code < 256 {
 		return exit.Code
 	}
-	return exitError
+	return exitcode.Failure
 }
 
 func dispatch(ctx context.Context, inv invocation, stdout io.Writer) error {
@@ -527,15 +523,10 @@ var asRootAndWait = func(args []string) error {
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		// The root run said what went wrong.
-		return exitCode(max(exit.ExitCode(), exitError))
+		return exitcode.Code(max(exit.ExitCode(), exitcode.Failure))
 	}
 	return err
 }
-
-// exitCode is an exit code with nothing more to say.
-type exitCode int
-
-func (e exitCode) Error() string { return "exit status " + strconv.Itoa(int(e)) }
 
 // repairSteps gives the checks around the safe settings and plugins. It's a
 // var so tests don't look at the host's real accounts and runtimes.
@@ -714,7 +705,7 @@ func newFlagSet(name string) *flag.FlagSet {
 func prepare(args []string, stdout, stderr io.Writer) (inv invocation, code int, done bool) {
 	usageErr := func(format string, a ...any) (invocation, int, bool) {
 		fmt.Fprintf(stderr, "tt-minecraftd: "+format+"\nSee tt-minecraftd --help.\n", a...)
-		return invocation{}, exitUsage, true
+		return invocation{}, exitcode.Usage, true
 	}
 	var o options
 	var about, showVersion bool
@@ -728,16 +719,16 @@ func prepare(args []string, stdout, stderr io.Writer) (inv invocation, code int,
 	switch {
 	case o.help:
 		writeHelp(stdout)
-		return inv, exitOK, true
+		return inv, exitcode.OK, true
 	case about:
 		writeAbout(stdout)
-		return inv, exitOK, true
+		return inv, exitcode.OK, true
 	case showVersion:
 		fmt.Fprintf(stdout, "%s\nCopyright © 2026 t00mietum. GPL v2 or later.\n", currentVersionLine())
-		return inv, exitOK, true
+		return inv, exitcode.OK, true
 	case top.NArg() == 0:
 		writeHelp(stderr)
-		return inv, exitUsage, true
+		return inv, exitcode.Usage, true
 	}
 
 	name := top.Arg(0)
@@ -757,7 +748,7 @@ func prepare(args []string, stdout, stderr io.Writer) (inv invocation, code int,
 	}
 	if o.help {
 		writeCommandHelp(stdout, inv.cmd, cmdFlags)
-		return inv, exitOK, true
+		return inv, exitcode.OK, true
 	}
 	switch {
 	case name == "cmd" && cmdFlags.NArg() == 0:
@@ -783,7 +774,7 @@ func prepare(args []string, stdout, stderr io.Writer) (inv invocation, code int,
 	switch {
 	case errors.As(err, &pathErr):
 		fmt.Fprintf(stderr, "tt-minecraftd: %v\n", err)
-		return inv, exitError, true
+		return inv, exitcode.Failure, true
 	case err != nil:
 		return usageErr("%v", err)
 	}
@@ -791,7 +782,7 @@ func prepare(args []string, stdout, stderr io.Writer) (inv invocation, code int,
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}
 	inv.cfg = cfg
-	return inv, exitOK, false
+	return inv, exitcode.OK, false
 }
 
 // loadConfig reads --config, or the default file. A missing default file means
