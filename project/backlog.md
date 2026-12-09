@@ -22,6 +22,20 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 
 ## Issues
 
+- update --plugins never updates a Geyser or Floodgate jar under a name of its own
+	- ID: 2026120914583310
+	- Type: Bug
+	- Status: Queued
+	- Target version: v1.0.0-beta.2
+	- Priority: Avg
+	- Opened: 20261209-145833
+	- Opened by: t00mietum
+	- Incorrect behavior [Bug]: When the jar's file name isn't GeyserMC's (`Geyser-Spigot.jar`, `floodgate-spigot.jar`), `update --plugins` prints "replace it by hand" and skips it, on every build. An adopted tree with versioned names, such as b23's from the old scripts, never gets Geyser or Floodgate updates.
+	- Expected behavior [Bug]: update installs the new build under GeyserMC's name and takes the old jar out in the same step, so only one copy loads. The plan says so before it asks.
+	- Reproduced [Bug]: 2026-12-09: on b23, "SKIPPED plugins/Geyser-Spigot-2.12.1-b1295.jar: the newest build, Geyser 2.12.2 build 1329, is named Geyser-Spigot.jar; replace it by hand".
+	- Progress log:
+		- 2026-12-09: Swapped by hand on b23: build 1329 checked against GeyserMC's sum and saved as `Geyser-Spigot.jar`, the old jar trashed, and the Floodgate jar renamed `floodgate-spigot.jar`. `plugins.shcl` still lists the old names until repair adds sources for the new ones.
+
 - repair and setup can rewrite plugins.shcl in canonical form when adding sources
 	- ID: 2026112214545321
 	- Type: Bug
