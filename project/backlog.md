@@ -36,6 +36,17 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 	- Progress log:
 		- 2026-12-09: Swapped by hand on b23: build 1329 checked against GeyserMC's sum and saved as `Geyser-Spigot.jar`, the old jar trashed, and the Floodgate jar renamed `floodgate-spigot.jar`. `plugins.shcl` still lists the old names until repair adds sources for the new ones.
 
+- Auto update and restart
+	- ID: 2026121613083413
+	- Type: Enhancement
+	- Status: Queued
+	- Target version: v1.0.0-beta.2
+	- Priority: Avg
+	- Opened: 20261216-130834
+	- Opened by: t00mietum
+	- Requirements [Feature]:
+		- Auto update and restart feature (e.g. at 4:00 AM).
+
 - repair and setup can rewrite plugins.shcl in canonical form when adding sources
 	- ID: 2026112214545321
 	- Type: Bug
