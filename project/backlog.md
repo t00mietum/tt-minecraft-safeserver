@@ -42,7 +42,7 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 	- Type: Bug
 	- Status: Queued
 	- Target version: v1.0.0-beta.2
-	- Priority: Avg
+	- Priority: High
 	- Opened: 20261209-145833
 	- Opened by: t00mietum
 	- Incorrect behavior [Bug]: When the jar's file name isn't GeyserMC's (`Geyser-Spigot.jar`, `floodgate-spigot.jar`), `update --plugins` prints "replace it by hand" and skips it, on every build. An adopted tree with versioned names, such as b23's from the old scripts, never gets Geyser or Floodgate updates.
