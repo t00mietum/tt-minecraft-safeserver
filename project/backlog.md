@@ -22,16 +22,18 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 
 ## Issues
 
-- Auto update and restart
+- Auto-update of everything, and restart
 	- ID: 2026121613083413
-	- Type: Enhancement
+	- Type: Feature
 	- Status: Queued
 	- Target version: v1.0.0-beta.2
 	- Priority: High
 	- Opened: 20261216-130834
 	- Opened by: t00mietum
 	- Requirements [Feature]:
-		- Auto update and restart feature (e.g. at 4:00 AM).
+		- Auto-update of everything: Java runtime, Paper, plugins, etc.
+		- Auto update and restart (e.g. at 4:00 AM).
+		- This may mean having a dedicated Java runtime just for Minecraft.
 
 - update --plugins never updates a Geyser or Floodgate jar under a name of its own
 	- ID: 2026120914583310
