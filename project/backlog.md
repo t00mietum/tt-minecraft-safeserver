@@ -34,6 +34,8 @@ This is a product backlog just for pre-v1.0.0 release. After that, bugs, feature
 		- Auto-update of everything: Java runtime, Paper, plugins, etc.
 		- Auto update and restart (e.g. at 4:00 AM).
 		- This may mean having a dedicated Java runtime just for Minecraft.
+	- Depends on:
+		- 2026120914583310. `update --plugins` skips Geyser and Floodgate jars under versioned names, so auto-update would never update them. Fix that for this to work.
 
 - update --plugins never updates a Geyser or Floodgate jar under a name of its own
 	- ID: 2026120914583310
